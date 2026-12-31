@@ -1,0 +1,338 @@
+/* Isolated courtroom prototype styles (court-* prefix) */
+.court-shell {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(217, 164, 65, 0.18), transparent 46%),
+    linear-gradient(180deg, #351619 0%, #210e10 58%, #15090a 100%);
+  border: 2px solid #9d6f2c;
+  border-radius: 16px;
+  padding: 20px;
+  color: #f8efd9;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.court-shell.court-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 250, 230, 0.72);
+  pointer-events: none;
+  animation: courtFlash 340ms ease-out forwards;
+  z-index: 10;
+}
+
+.court-shell.court-shake {
+  animation: courtShake 320ms ease;
+}
+
+.court-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.court-badge {
+  background: rgba(217, 164, 65, 0.18);
+  border: 1px solid #d9a441;
+  color: #f7d98b;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.court-trust {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.court-pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #421f22;
+  border: 1.5px solid #8a4d52;
+  display: inline-block;
+}
+
+.court-pip.on {
+  background: #eab308;
+  border-color: #fef08a;
+  box-shadow: 0 0 8px rgba(234, 179, 8, 0.6);
+}
+
+.court-stage {
+  display: grid;
+  grid-template-columns: 168px 1fr;
+  gap: 16px;
+  align-items: center;
+  background: rgba(15, 7, 8, 0.55);
+  border: 1px solid #6b4528;
+  border-radius: 12px;
+  padding: 16px;
+  position: relative;
+}
+
+@media (max-width: 640px) {
+  .court-stage {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+.court-witness {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.court-witness-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f7d98b;
+  background: #4a2125;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid #9d6f2c;
+}
+
+.court-bubble {
+  background: #fdf6e3;
+  color: #1f1712;
+  border: 3px solid #b88a3b;
+  border-radius: 12px;
+  padding: 16px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 6px 0 #5b3b18;
+}
+
+.court-zh {
+  font-size: 13px;
+  font-weight: 700;
+  color: #7c4a1d;
+}
+
+.court-statement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.court-word {
+  font-family: "Georgia", serif;
+  font-size: 22px;
+  font-weight: 700;
+  background: #fffdf7;
+  color: #1c1917;
+  border: 2px solid #cbb68a;
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+.court-word:hover:not(:disabled) {
+  border-color: #b91c1c;
+  transform: translateY(-2px);
+}
+
+.court-word.picked {
+  background: #fee2e2;
+  border-color: #b91c1c;
+  color: #991b1b;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.25);
+}
+
+.court-word.punct {
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  cursor: default;
+}
+
+.court-shout {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-9deg);
+  background: #dc2626;
+  color: #fef08a;
+  border: 4px solid #fef08a;
+  padding: 10px 28px;
+  border-radius: 10px;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+  z-index: 12;
+  pointer-events: none;
+  animation: courtSlam 460ms ease forwards;
+}
+
+.court-press-box {
+  background: rgba(254, 243, 199, 0.12);
+  border-left: 4px solid #f59e0b;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #fde68a;
+  line-height: 1.5;
+}
+
+.court-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.court-btn {
+  background: #422024;
+  color: #f8efd9;
+  border: 1.5px solid #9d6f2c;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.court-btn:hover:not(:disabled) {
+  border-color: #f7d98b;
+  color: #fef08a;
+}
+
+.court-btn.objection {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-color: #fde047;
+  color: #fefce8;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  box-shadow: 0 4px 0 #7f1d1d;
+}
+
+.court-btn.gold {
+  background: linear-gradient(180deg, #eab308 0%, #ca8a04 100%);
+  border-color: #fef08a;
+  color: #1c1917;
+  font-weight: 800;
+}
+
+.court-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.court-evidence {
+  background: rgba(18, 9, 10, 0.72);
+  border: 1.5px solid #b88a3b;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.court-evidence-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f7d98b;
+}
+
+.court-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.court-ev-card {
+  text-align: left;
+  background: #2b1518;
+  border: 1.5px solid #7c5230;
+  color: #f8efd9;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.court-ev-card:hover {
+  border-color: #eab308;
+  background: #3d1d21;
+}
+
+.court-ev-card strong {
+  color: #fde047;
+  font-size: 13px;
+}
+
+.court-log {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.court-log.ok {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid #34d399;
+  color: #a7f3d0;
+}
+
+.court-log.err {
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid #f87171;
+  color: #fecaca;
+}
+
+.court-summary {
+  text-align: center;
+  padding: 20px;
+  background: rgba(15, 7, 8, 0.65);
+  border-radius: 12px;
+  border: 1px solid #9d6f2c;
+}
+
+@keyframes courtFlash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes courtShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  60% { transform: translateX(8px); }
+}
+
+@keyframes courtSlam {
+  0% { transform: translate(-50%, -50%) scale(2.2) rotate(-18deg); opacity: 0; }
+  25% { transform: translate(-50%, -50%) scale(1) rotate(-9deg); opacity: 1; }
+  80% { transform: translate(-50%, -50%) scale(1) rotate(-9deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.08) rotate(-9deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .court-shell.court-flash::after,
+  .court-shell.court-shake,
+  .court-shout {
+    animation: none;
+  }
+}

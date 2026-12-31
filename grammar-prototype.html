@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>句法修理廠 — 英文基本文法互動原型</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --ink: #18202c;
+      --muted: #5e6a7a;
+      --border: #d9e0e8;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --err: #b91c1c;
+      --err-soft: #fee2e2;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hud {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill strong {
+      color: var(--accent);
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .progress-track {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 240ms ease;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .prompt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .zh-prompt {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .step-hint {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .sentence-bench {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 22px 18px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      min-height: 86px;
+    }
+
+    .token {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 22px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+      font-family: "Georgia", "Times New Roman", serif;
+      user-select: none;
+    }
+
+    .token:hover:not(:disabled) {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.12);
+    }
+
+    .token:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.35);
+      outline-offset: 2px;
+    }
+
+    .token.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .token.wrong-pick {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+      animation: shake 260ms ease;
+    }
+
+    .token.fixed {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+      cursor: default;
+    }
+
+    .token.deleted {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+      text-decoration: line-through;
+      opacity: 0.7;
+      font-size: 16px;
+      padding: 8px 12px;
+    }
+
+    .token.punct {
+      border: none;
+      background: transparent;
+      padding: 0 2px;
+      cursor: default;
+      font-size: 24px;
+    }
+
+    .action-tray {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+    }
+
+    .tray-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e40af;
+    }
+
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .opt-btn {
+      background: var(--surface);
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+
+    .opt-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .opt-btn.bad {
+      background: var(--err-soft);
+      border-color: var(--err);
+      color: var(--err);
+      animation: shake 260ms ease;
+    }
+
+    .feedback {
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .feedback.ok {
+      background: var(--ok-soft);
+      border: 1px solid #86efac;
+      color: #14532d;
+    }
+
+    .feedback.err {
+      background: var(--err-soft);
+      border: 1px solid #fca5a5;
+      color: #7f1d1d;
+    }
+
+    .feedback .rule-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+      align-self: flex-start;
+    }
+
+    .diff-line {
+      font-family: "Georgia", serif;
+      font-size: 16px;
+      margin-top: 2px;
+    }
+
+    .diff-old {
+      color: var(--err);
+      text-decoration: line-through;
+      margin-right: 10px;
+    }
+
+    .diff-new {
+      color: var(--ok);
+      font-weight: 700;
+    }
+
+    .footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .primary-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .rule-stat {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #f8fafc;
+    }
+
+    .rule-stat.weak {
+      border-color: #fca5a5;
+      background: var(--err-soft);
+    }
+
+    .rule-stat .name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .rule-stat .meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .rules-drawer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .rules-drawer h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+
+    .rules-drawer ol {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>句法修理廠</h1>
+        <span>改編自《專門替中國人寫的英文基本文法》第一章：動詞基本規則 1–8</span>
+      </div>
+      <div class="hud">
+        <div class="pill">進度 <strong id="hud-progress">1/10</strong></div>
+        <div class="pill">連勝 <strong id="hud-streak">0</strong></div>
+        <button class="icon-btn" id="btn-rules" type="button">規則速查</button>
+        <button class="icon-btn" id="btn-mute" type="button">音效：開</button>
+      </div>
+    </header>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <section class="rules-drawer hidden" id="rules-drawer" aria-label="第一章規則速查">
+      <h2>第一章：8 條英文最基本規則</h2>
+      <ol>
+        <li><strong>雙動詞禁忌</strong>：兩個動詞不能直接連在一起（例：<code>*I am love you</code>）。</li>
+        <li><strong>雙動詞解法</strong>：必須連用時，後者加 <code>to</code> 或改 <code>-ing</code>（例：<code>I love to swim / swimming</code>）。</li>
+        <li><strong>第三人稱單數現在式</strong>：主詞為 he/she/it 或單數名詞，動詞加 <code>s</code>（例：<code>He writes</code>）。</li>
+        <li><strong>否定句需助動詞</strong>：不可直接加 <code>not</code>，必須用 <code>do/does/did</code> 或情態助動詞。</li>
+        <li><strong>不定詞後用原形</strong>：<code>to</code> 後面必須接原形動詞（例：<code>to go</code>，非 <code>*to went</code>）。</li>
+        <li><strong>助動詞後用原形</strong>：<code>do/does/did/can/will/may/must</code> 後接原形；<code>have</code> 完成式例外（接過去分詞）。</li>
+        <li><strong>問句需助動詞</strong>：一般動詞問句必須有 <code>do/does/did</code> 或其他助動詞（<code>be</code> 動詞除外）。</li>
+        <li><strong>be 與 have 隨主詞變化</strong>：<code>I am / He is / They are</code>；<code>I have / He has</code>；過去式 <code>was/were/had</code>。</li>
+      </ol>
+    </section>
+
+    <main class="card" id="game-card">
+      <div class="prompt-row">
+        <div class="zh-prompt" id="zh-prompt"></div>
+        <div class="step-hint" id="step-hint">點出句子裡出錯的那個字</div>
+      </div>
+
+      <div class="sentence-bench" id="sentence-bench" role="group" aria-label="句子修理台"></div>
+
+      <div class="action-tray hidden" id="action-tray">
+        <div class="tray-title" id="tray-title">選擇修理方式：</div>
+        <div class="options" id="options"></div>
+      </div>
+
+      <div class="feedback hidden" id="feedback"></div>
+
+      <div class="footer-actions">
+        <span class="step-hint" id="sub-status">可直接使用滑鼠點擊單字</span>
+        <button class="primary-btn hidden" id="btn-next" type="button">下一題 (Enter)</button>
+      </div>
+    </main>
+
+    <section class="card hidden" id="summary-card">
+      <h2 style="margin:0; font-size:18px;">本輪檢修報告</h2>
+      <div id="summary-score" style="font-size:15px; color:var(--muted);"></div>
+      <div class="summary-grid" id="summary-grid"></div>
+      <div class="footer-actions">
+        <button class="icon-btn" id="btn-replay-all" type="button">全部重練 (10 題)</button>
+        <button class="primary-btn hidden" id="btn-replay-weak" type="button">只練失誤題</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Curated sentences from Chapter 1 (Rules 1-8 & Exercise 1) of the source PDF
+    const RULE_LABELS = {
+      1: "規則 1：雙動詞不可連用",
+      2: "規則 2：後者加 to 或 -ing",
+      3: "規則 3：三單現動詞加 s",
+      4: "規則 4：否定句需助動詞",
+      5: "規則 5：to 後面接原形動詞",
+      6: "規則 6：助動詞後接原形動詞",
+      7: "規則 7：問句需助動詞",
+      8: "規則 8：be / have 主詞變化"
+    };
+
+    const QUESTIONS = [
+      {
+        id: "q1",
+        ruleId: 1,
+        zh: "「我是愛你的。」— 找出中翻英最常見的雙動詞撞車",
+        tokens: ["I", "am", "love", "you", "."],
+        targetIndex: 1,
+        badTokens: {
+          0: "主詞 I 沒問題。",
+          2: "love 是本句真正需要的動詞。",
+          3: "受詞 you 正確。"
+        },
+        options: [
+          { label: "刪除 am", result: "", correct: true, note: "中文說「我是愛你的」，英文不能把 am 和 love 兩個動詞直接連在一起。" },
+          { label: "am 改為 is", result: "is", correct: false, note: "不只主詞搭配錯，核心問題仍是雙動詞連用。" },
+          { label: "am 改為 do", result: "do", correct: false, note: "肯定句一般不硬加 do；直接保留 love 即可。" }
+        ],
+        before: "* I am love you.",
+        after: "I love you."
+      },
+      {
+        id: "q2",
+        ruleId: 2,
+        zh: "「我喜歡吃魚（我討厭吃魚）。」— 雙動詞同時出現時怎麼救？",
+        tokens: ["I", "hate", "eat", "fish", "."],
+        targetIndex: 2,
+        badTokens: {
+          0: "主詞 I 正確。",
+          1: "hate 是主要動詞，需要修復的是後面那個動詞。",
+          3: "fish 當受詞正確。"
+        },
+        options: [
+          { label: "改為 to eat", result: "to eat", correct: true, note: "規則 2：一定要用兩個動詞時，後者可加 to（不定詞）或改 -ing（動名詞）。" },
+          { label: "改為 eating", result: "eating", correct: true, note: "完全正確！hate to eat 與 hate eating 兩種寫法都成立。" },
+          { label: "改為 eats", result: "eats", correct: false, note: "加 s 仍是一般動詞，雙動詞依然衝突。" }
+        ],
+        before: "* I hate eat fish.",
+        after: "I hate to eat fish. / I hate eating fish."
+      },
+      {
+        id: "q3",
+        ruleId: 3,
+        zh: "「他寫得很好。」— 檢查第三人稱單數現在式",
+        tokens: ["He", "write", "very", "well", "."],
+        targetIndex: 1,
+        badTokens: {
+          0: "主詞 He 沒問題，但它會影響後面的動詞。",
+          2: "副詞 very 正確。",
+          3: "well 修飾動詞，正確。"
+        },
+        options: [
+          { label: "改為 writes", result: "writes", correct: true, note: "主詞是第三人稱單數且為現在式，動詞必須加 s。" },
+          { label: "改為 writing", result: "writing", correct: false, note: "單純加 -ing 不能當主要動詞，缺少 be 動詞。" },
+          { label: "改為 to write", result: "to write", correct: false, note: "整句會失去主要動詞。" }
+        ],
+        before: "* He write very well.",
+        after: "He writes very well."
+      },
+      {
+        id: "q4",
+        ruleId: 4,
+        zh: "「我不愛你。」— 中文直接加「不」，英文行得通嗎？",
+        tokens: ["I", "not", "love", "you", "."],
+        targetIndex: 1,
+        badTokens: {
+          0: "主詞 I 正確。",
+          2: "love 是原形動詞，正確。",
+          3: "you 正確。"
+        },
+        options: [
+          { label: "改為 do not", result: "do not", correct: true, note: "絕大多數否定句不能直接加 not，必須請助動詞 do/does/did 出馬。" },
+          { label: "改為 am not", result: "am not", correct: false, note: "am 是 be 動詞，放這裡會造成 am + love 雙動詞撞車。" },
+          { label: "改為 no", result: "no", correct: false, note: "no 不能用來否定動詞。" }
+        ],
+        before: "* I not love you.",
+        after: "I do not love you."
+      },
+      {
+        id: "q5",
+        ruleId: 5,
+        zh: "「我想去媽媽家。」— 注意過去式與不定詞 to 的陷阱",
+        tokens: ["I", "wanted", "to", "went", "home", "."],
+        targetIndex: 3,
+        badTokens: {
+          0: "主詞 I 正確。",
+          1: "wanted 已表達整句是過去式，不需要重複變形。",
+          2: "to 是不定詞記號，檢查它後面接著什麼。"
+        },
+        options: [
+          { label: "改為 go", result: "go", correct: true, note: "規則 5：不定詞 to 後面永遠只接原形動詞，即使整句是過去式。" },
+          { label: "改為 going", result: "going", correct: false, note: "這裡的 to 是不定詞記號，不能接 going。" },
+          { label: "改為 goes", result: "goes", correct: false, note: "主詞不是三單，且 to 後必須用原形。" }
+        ],
+        before: "* I wanted to went home.",
+        after: "I wanted to go home."
+      },
+      {
+        id: "q6",
+        ruleId: 6,
+        zh: "「我昨天沒吃晚餐。」— did 已經背了過去式",
+        tokens: ["I", "did", "not", "ate", "dinner", "."],
+        targetIndex: 3,
+        badTokens: {
+          0: "主詞 I 正確。",
+          1: "助動詞 did 已正確表達過去式。",
+          2: "not 位置正確。"
+        },
+        options: [
+          { label: "改為 eat", result: "eat", correct: true, note: "助動詞 did/do/does/will/can 後面必須接原形動詞。" },
+          { label: "改為 eating", result: "eating", correct: false, note: "did 後面不接 -ing。" },
+          { label: "改為 eaten", result: "eaten", correct: false, note: "過去分詞只搭配 have（完成式）或 be（被動），不搭 did。" }
+        ],
+        before: "* I did not ate dinner.",
+        after: "I did not eat dinner."
+      },
+      {
+        id: "q7",
+        ruleId: 6,
+        zh: "「他不去上班。」— 三單習慣遇到助動詞 does 會變成陷阱",
+        tokens: ["He", "does", "not", "goes", "to", "work", "."],
+        targetIndex: 3,
+        badTokens: {
+          0: "主詞 He 沒錯。",
+          1: "does 已經幫第三人稱單數加上 s 變化了！",
+          2: "not 位置正確。",
+          4: "to work 是介系詞片語，正確。"
+        },
+        options: [
+          { label: "改為 go", result: "go", correct: true, note: "陷阱突破！He 雖然是三單，但 s 變化已交給 does，後面的主要動詞必須回到原形 go。" },
+          { label: "改為 going", result: "going", correct: false, note: "does 後面必須接原形動詞。" },
+          { label: "改為 went", result: "went", correct: false, note: "does 是現在式，而且助動詞後也不接過去式。" }
+        ],
+        before: "* He does not goes to work.",
+        after: "He does not go to work."
+      },
+      {
+        id: "q8",
+        ruleId: 5,
+        zh: "「我不喜歡游泳。」— to 跟 -ing 只能二選一",
+        tokens: ["I", "do", "not", "like", "to", "swimming", "."],
+        targetIndex: 5,
+        badTokens: {
+          0: "主詞 I 正確。",
+          1: "do 助動詞正確。",
+          3: "like 原形正確。",
+          4: "你也可以改掉 to，不過這一題先修 swimming 看看。"
+        },
+        options: [
+          { label: "改為 swim", result: "swim", correct: true, note: "to 後面必須接原形動詞 swim。不能把規則 2 的兩種寫法混成 *to swimming。" },
+          { label: "改為 swam", result: "swam", correct: false, note: "swam 是過去式，to 後必須接原形。" },
+          { label: "改為 swims", result: "swims", correct: false, note: "to 後面不加 s。" }
+        ],
+        before: "* I do not like to swimming.",
+        after: "I do not like to swim. (或 I do not like swimming.)"
+      },
+      {
+        id: "q9",
+        ruleId: 7,
+        zh: "「你寫了幾本書？」— 疑問句漏了什麼關鍵字？",
+        tokens: ["How", "many", "books", "you", "wrote", "?"],
+        targetIndex: 3,
+        badTokens: {
+          0: "疑問片語 How many books 正確。",
+          1: "疑問片語 How many books 正確。",
+          2: "books 複數正確。",
+          4: "wrote 是過去式；如果補上助動詞，後面動詞要怎麼辦？"
+        },
+        options: [
+          { label: "前插 did（並改 write）", result: "did you", correct: true, note: "規則 7：一般動詞問句需要助動詞。過去式用 did，wrote 也要跟著還原成原形 write。" },
+          { label: "前插 do（不改 wrote）", result: "do you", correct: false, note: "問句講的是已經寫完（過去式），且助動詞後不可保留過去式 wrote。" },
+          { label: "前插 are", result: "are you", correct: false, note: "are 是 be 動詞，與一般動詞寫（write）不能同時當句型骨幹。" }
+        ],
+        before: "* How many books you wrote?",
+        after: "How many books did you write?"
+      },
+      {
+        id: "q10",
+        ruleId: 8,
+        zh: "「傑克不喜歡數學。」— 結合三單與否定助動詞",
+        tokens: ["Jack", "do", "not", "love", "mathematics", "."],
+        targetIndex: 1,
+        badTokens: {
+          0: "Jack 是第三人稱單數。",
+          2: "not 位置正確。",
+          3: "love 已是原形，問題在前面的助動詞。",
+          4: "mathematics 正確。"
+        },
+        options: [
+          { label: "改為 does", result: "does", correct: true, note: "Jack 是第三人稱單數現在式，否定助動詞必須用 does，後面的 love 保持原形。" },
+          { label: "改為 is", result: "is", correct: false, note: "用 is 會變成 is not love 雙動詞錯誤。" },
+          { label: "保留 do（改 loves）", result: "do", correct: false, note: "第三人稱單數不能用 do，必須把 s 變化放到助動詞 does 上。" }
+        ],
+        before: "* Jack do not love mathematics.",
+        after: "Jack does not love mathematics."
+      }
+    ];
+
+    // Minimal Web Audio feedback (no external files)
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration, type = "sine") {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function playOk() {
+      playTone(523.25, 0.12, "triangle");
+      setTimeout(() => playTone(659.25, 0.18, "triangle"), 90);
+    }
+
+    function playErr() {
+      playTone(190, 0.18, "sawtooth");
+    }
+
+    function playClick() {
+      playTone(420, 0.05, "sine");
+    }
+
+    // Game state
+    let deck = [];
+    let currentIndex = 0;
+    let streak = 0;
+    let solved = false;
+    let hadMistakeOnCurrent = false;
+    let stats = {}; // ruleId -> { total, missed }
+    let missedIds = new Set();
+
+    const els = {
+      hudProgress: document.getElementById("hud-progress"),
+      hudStreak: document.getElementById("hud-streak"),
+      progressFill: document.getElementById("progress-fill"),
+      zhPrompt: document.getElementById("zh-prompt"),
+      stepHint: document.getElementById("step-hint"),
+      bench: document.getElementById("sentence-bench"),
+      tray: document.getElementById("action-tray"),
+      trayTitle: document.getElementById("tray-title"),
+      options: document.getElementById("options"),
+      feedback: document.getElementById("feedback"),
+      subStatus: document.getElementById("sub-status"),
+      btnNext: document.getElementById("btn-next"),
+      gameCard: document.getElementById("game-card"),
+      summaryCard: document.getElementById("summary-card"),
+      summaryScore: document.getElementById("summary-score"),
+      summaryGrid: document.getElementById("summary-grid"),
+      btnReplayAll: document.getElementById("btn-replay-all"),
+      btnReplayWeak: document.getElementById("btn-replay-weak"),
+      btnRules: document.getElementById("btn-rules"),
+      btnMute: document.getElementById("btn-mute"),
+      rulesDrawer: document.getElementById("rules-drawer")
+    };
+
+    function startRound(questions) {
+      deck = questions.slice();
+      currentIndex = 0;
+      streak = 0;
+      stats = {};
+      missedIds = new Set();
+      els.summaryCard.classList.add("hidden");
+      els.gameCard.classList.remove("hidden");
+      renderQuestion();
+    }
+
+    function updateHud() {
+      const total = deck.length;
+      els.hudProgress.textContent = `${Math.min(currentIndex + 1, total)}/${total}`;
+      els.hudStreak.textContent = String(streak);
+      const pct = total ? (currentIndex / total) * 100 : 0;
+      els.progressFill.style.width = `${pct}%`;
+    }
+
+    function renderQuestion() {
+      const q = deck[currentIndex];
+      solved = false;
+      hadMistakeOnCurrent = false;
+      updateHud();
+
+      els.zhPrompt.textContent = q.zh;
+      els.stepHint.textContent = "步驟 1：點出句子裡出錯的那個字";
+      els.tray.classList.add("hidden");
+      els.feedback.classList.add("hidden");
+      els.feedback.innerHTML = "";
+      els.btnNext.classList.add("hidden");
+      els.subStatus.textContent = "找出唯一衝突點";
+      els.bench.innerHTML = "";
+
+      q.tokens.forEach((word, idx) => {
+        const isPunct = word === "." || word === "?";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isPunct ? "token punct" : "token";
+        btn.textContent = word;
+        btn.dataset.index = String(idx);
+        if (isPunct) {
+          btn.disabled = true;
+        } else {
+          btn.addEventListener("click", () => handleTokenClick(idx, btn));
+        }
+        els.bench.appendChild(btn);
+      });
+    }
+
+    function handleTokenClick(idx, btn) {
+      if (solved) return;
+      const q = deck[currentIndex];
+
+      // Clear previous wrong highlights
+      els.bench.querySelectorAll(".token").forEach(el => {
+        el.classList.remove("wrong-pick", "selected");
+      });
+
+      if (idx !== q.targetIndex) {
+        hadMistakeOnCurrent = true;
+        streak = 0;
+        updateHud();
+        playErr();
+        btn.classList.add("wrong-pick");
+        const hint = q.badTokens[idx] || "這個字不是本題的衝突點，再看看動詞附近。";
+        showFeedback("err", "再找找看", hint);
+        return;
+      }
+
+      playClick();
+      btn.classList.add("selected");
+      els.feedback.classList.add("hidden");
+      els.stepHint.textContent = "步驟 2：選擇正確的修理方式";
+      els.trayTitle.textContent = `修理「${q.tokens[idx]}」：`;
+      els.options.innerHTML = "";
+
+      q.options.forEach(opt => {
+        const ob = document.createElement("button");
+        ob.type = "button";
+        ob.className = "opt-btn";
+        ob.textContent = opt.label;
+        ob.addEventListener("click", () => handleOptionClick(opt, ob, btn));
+        els.options.appendChild(ob);
+      });
+
+      els.tray.classList.remove("hidden");
+      els.subStatus.textContent = "思考中文習慣與英文結構的差異";
+    }
+
+    function handleOptionClick(opt, optBtn, tokenBtn) {
+      if (solved) return;
+      const q = deck[currentIndex];
+
+      if (!opt.correct) {
+        hadMistakeOnCurrent = true;
+        streak = 0;
+        updateHud();
+        playErr();
+        optBtn.classList.add("bad");
+        showFeedback("err", RULE_LABELS[q.ruleId], opt.note);
+        return;
+      }
+
+      solved = true;
+      playOk();
+
+      if (!stats[q.ruleId]) {
+        stats[q.ruleId] = { total: 0, missed: 0 };
+      }
+      stats[q.ruleId].total += 1;
+
+      if (hadMistakeOnCurrent) {
+        stats[q.ruleId].missed += 1;
+        missedIds.add(q.id);
+      } else {
+        streak += 1;
+      }
+
+      // Visually repair the token on the bench
+      if (opt.result === "") {
+        tokenBtn.classList.remove("selected");
+        tokenBtn.classList.add("deleted");
+      } else {
+        tokenBtn.classList.remove("selected");
+        tokenBtn.classList.add("fixed");
+        tokenBtn.textContent = opt.result;
+      }
+
+      // Special case for q9 where 'wrote' also turns into 'write'
+      if (q.id === "q9") {
+        const wroteBtn = els.bench.querySelector('[data-index="4"]');
+        if (wroteBtn) {
+          wroteBtn.classList.add("fixed");
+          wroteBtn.textContent = "write";
+        }
+      }
+
+      els.bench.querySelectorAll(".token").forEach(el => {
+        el.disabled = true;
+      });
+      els.tray.classList.add("hidden");
+
+      const ruleName = RULE_LABELS[q.ruleId];
+      els.feedback.className = "feedback ok";
+      els.feedback.innerHTML = `
+        <span class="rule-tag">${ruleName}</span>
+        <div>${opt.note}</div>
+        <div class="diff-line">
+          <span class="diff-old">${q.before}</span>
+          <span class="diff-new">${q.after}</span>
+        </div>
+      `;
+      els.feedback.classList.remove("hidden");
+
+      els.stepHint.textContent = hadMistakeOnCurrent ? "已修復（建議再複習此規則）" : "一次修復成功！";
+      els.subStatus.textContent = "按下 Enter 或點擊按鈕繼續";
+      els.btnNext.textContent = currentIndex === deck.length - 1 ? "查看檢修報告" : "下一題 (Enter)";
+      els.btnNext.classList.remove("hidden");
+      updateHud();
+    }
+
+    function showFeedback(kind, tag, text) {
+      els.feedback.className = `feedback ${kind}`;
+      els.feedback.innerHTML = `<span class="rule-tag">${tag}</span><div>${text}</div>`;
+      els.feedback.classList.remove("hidden");
+    }
+
+    function goNext() {
+      if (!solved) return;
+      currentIndex += 1;
+      if (currentIndex >= deck.length) {
+        showSummary();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    function showSummary() {
+      els.progressFill.style.width = "100%";
+      els.gameCard.classList.add("hidden");
+      els.summaryCard.classList.remove("hidden");
+
+      const cleanCount = deck.length - missedIds.size;
+      els.summaryScore.textContent = `一次通過：${cleanCount} / ${deck.length} 題（有失誤：${missedIds.size} 題）`;
+      els.summaryGrid.innerHTML = "";
+
+      Object.keys(stats)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .forEach(ruleId => {
+          const s = stats[ruleId];
+          const div = document.createElement("div");
+          div.className = s.missed > 0 ? "rule-stat weak" : "rule-stat";
+          div.innerHTML = `
+            <div class="name">${RULE_LABELS[ruleId]}</div>
+            <div class="meta">一次通過 ${s.total - s.missed}/${s.total} 題</div>
+          `;
+          els.summaryGrid.appendChild(div);
+        });
+
+      if (missedIds.size > 0) {
+        els.btnReplayWeak.classList.remove("hidden");
+        els.btnReplayWeak.textContent = `只練失誤題 (${missedIds.size} 題)`;
+      } else {
+        els.btnReplayWeak.classList.add("hidden");
+      }
+    }
+
+    els.btnNext.addEventListener("click", goNext);
+    els.btnReplayAll.addEventListener("click", () => startRound(QUESTIONS));
+    els.btnReplayWeak.addEventListener("click", () => {
+      const weak = QUESTIONS.filter(q => missedIds.has(q.id));
+      startRound(weak.length ? weak : QUESTIONS);
+    });
+    els.btnRules.addEventListener("click", () => {
+      els.rulesDrawer.classList.toggle("hidden");
+    });
+    els.btnMute.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      els.btnMute.textContent = soundEnabled ? "音效：開" : "音效：關";
+    });
+    window.addEventListener("keydown", e => {
+      if (e.key === "Enter" && solved && !els.gameCard.classList.contains("hidden")) {
+        goNext();
+      }
+    });
+
+    startRound(QUESTIONS);
+  </script>
+</body>
+</html>

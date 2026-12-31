@@ -1,0 +1,24 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local temp & source PDF (do not publish copyrighted book)
+.ga-tmp/
+*.pdf
+
+# Local IDE / agent configs
+.agent/
+.agents/
+.claude/
+.codebuddy/
+.codex/
+.mcp.json
+openspec/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
+# OS junk
+.DS_Store
+Thumbs.db
